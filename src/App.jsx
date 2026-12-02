@@ -1,53 +1,90 @@
-import Navbar from './Components/Navbar';
-import Button from './Components/Button';
-import { LuWallet } from "react-icons/lu";
-import { LiaCarSideSolid } from "react-icons/lia";
-import { IoPerson } from "react-icons/io5"
-import { PiAirplane } from "react-icons/pi";
-import Cardpayment from './Components/Cardpayment';
-import Component from '/Components/ProductCard';
-
+import { useState } from "react";
+import Button from "./Components/Button";
+import Cardpayment from "./Components/Cardpayment";
+import CartDrawer from "./Components/CartDrawer";
+import Faq from "./Components/Faq";
+import Footer from "./Components/Footer";
+import Navbar from "./Components/Navbar";
+import ProductCard from "./Components/ProductCard";
 
 function App() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [category, setCategory] = useState("all");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [cartItems, setCartItems] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+
+  function addToCart(product) {
+    setCartItems((items) => {
+      const existingItem = items.find((item) => item.product.id === product.id);
+      if (existingItem) {
+        return items.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item,
+        );
+      }
+      return [...items, { product, quantity: 1 }];
+    });
+  }
+
+  function changeQuantity(productId, quantity) {
+    setCartItems((items) =>
+      quantity < 1
+        ? items.filter((item) => item.product.id !== productId)
+        : items.map((item) =>
+            item.product.id === productId ? { ...item, quantity } : item,
+          ),
+    );
+  }
+
+  function removeFromCart(productId) {
+    setCartItems((items) => items.filter((item) => item.product.id !== productId));
+  }
+
+  function updateSearchTerm(value) {
+    setSearchTerm(value);
+    setCurrentPage(0);
+  }
+
+  function selectCategory(value) {
+    setCategory(value);
+    setCurrentPage(0);
+  }
 
   return (
-    <>
-
-      <Navbar /><br /><br /> <br />
-
-      <div className="text-center mb-4" style={{ fontFamily: 'Roboto, sans-serif' }}>
-
-        <h1
-          className="text-center text-8xl font-regular text-black">
-
-          Step into Style<br /> & Comfort
-        </h1> <br />
-        <h3 className="text-center text-black opacity-50 text-lg font-regular text-sm">
-
-          loremLorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.<br />
-          uis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-        </h3>
-
-      </div>
-      <Button />
-
-
-
-     <section className="flex flex-nowrap justify-center gap-4 mt-10">
-
-  
-
-  
-
-  
-</section><br></br><br></br>
-
- <Cardpayment/>
- <CardComponent/>
-
-
-    </>
-  )
+    <div className="min-h-screen bg-white text-stone-900">
+      <Navbar
+        searchTerm={searchTerm}
+        onSearchChange={updateSearchTerm}
+        cartCount={cartCount}
+        onCartClick={() => setIsCartOpen(true)}
+      />
+      <main>
+        <Button />
+        <Cardpayment selectedCategory={category} onCategorySelect={selectCategory} />
+        <ProductCard
+          searchTerm={searchTerm}
+          category={category}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          onAddToCart={addToCart}
+        />
+        <Faq />
+      </main>
+      <Footer />
+      {isCartOpen && (
+        <CartDrawer
+          items={cartItems}
+          onClose={() => setIsCartOpen(false)}
+          onQuantityChange={changeQuantity}
+          onRemove={removeFromCart}
+        />
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;
